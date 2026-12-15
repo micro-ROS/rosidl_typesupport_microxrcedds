@@ -71,23 +71,14 @@ jobs:
           git clone -b "$MICROCDR_BRANCH" https://github.com/eProsima/Micro-CDR src/Micro-CDR
           git clone -b "$XRCE_CLIENT_BRANCH" https://github.com/eProsima/Micro-XRCE-DDS-Client src/Micro-XRCE-DDS-Client
           git clone -b rolling https://github.com/micro-ROS/rmw-microxrcedds src/rmw-microxrcedds
-          # Install coverage tools
-          apt update && apt install -y python3-pip curl gcovr
           # Install RMW Fast DDS
           apt update && apt install -y ros-${{ matrix.ros_distribution }}-rmw-fastrtps-cpp
 
       - name: Build
-        run: . /opt/ros/${{ matrix.ros_distribution }}/setup.sh && colcon build --symlink-install --cmake-args -DBUILD_SHARED_LIBS=ON -DCMAKE_CXX_FLAGS="-ftest-coverage --coverage -fno-inline -fno-inline-small-functions -fno-default-inline" -DCMAKE_CXX_OUTPUT_EXTENSION_REPLACE=ON -DCMAKE_C_FLAGS="-ftest-coverage --coverage -fno-inline -fno-inline-small-functions -fno-default-inline" -DCMAKE_C_OUTPUT_EXTENSION_REPLACE=ON
+        run: . /opt/ros/${{ matrix.ros_distribution }}/setup.sh && colcon build --symlink-install --cmake-args -DBUILD_SHARED_LIBS=ON
 
       - name: Test
         run: |
           . /opt/ros/${{ matrix.ros_distribution }}/setup.sh && . install/local_setup.sh
           colcon test --packages-select=rosidl_typesupport_microxrcedds_cpp_tests --event-handlers console_direct+ --return-code-on-test-failure --ctest-args -E "(cpplint)|(lint_cmake)|(uncrustify)"
           colcon test --packages-select=rosidl_typesupport_microxrcedds_c_tests --event-handlers console_direct+ --return-code-on-test-failure --ctest-args -E "(cpplint)|(lint_cmake)|(uncrustify)|(xmllint)"
-
-      - name: Coverage
-        run: |
-          cd src/rosidl_typesupport_microxrcedds/rosidl_typesupport_microxrcedds_c
-          gcovr -x -r . -o coverage.xml ../../../build --exclude-unreachable-branches
-          curl -s https://codecov.io/bash -o codecov.bash && chmod +x codecov.bash
-          ./codecov.bash -t ${{ secrets.CODECOV_TOKEN }}
