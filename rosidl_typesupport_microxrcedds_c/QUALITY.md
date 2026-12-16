@@ -92,10 +92,6 @@ Current results can be found here:
 
 [![CI rosidl_typesupport_microxrcedds](https://github.com/micro-ROS/rosidl_typesupport_microxrcedds/actions/workflows/ci.yml/badge.svg)](https://github.com/micro-ROS/rosidl_typesupport_microxrcedds/actions/workflows/ci.yml)
 
-### Coverage [4.iii]
-
-**rosidl_typesupport_microxrcedds_c** checks the coverage of every commit. Last coverage assessment can be seen in [Codecov](https://codecov.io/gh/micro-ROS/rosidl_typesupport_microxrcedds).
-
 ### Linters and Static Analysis [4.v]
 
 **rosidl_typesupport_microxrcedds_c** [code style](https://github.com/eProsima/cpp-style) is enforced using [*uncrustify*](https://github.com/uncrustify/uncrustify).
@@ -150,7 +146,6 @@ The chart below compares the requirements in the [REP-2004](https://www.ros.org/
 | 3.v.b   | Centralized declaration available for peer review | ✓             |
 | 4       | **Testing**                                       | ---           |
 | 4.i     | Feature items tests                               | ✓             |
-| 4.iii.a | Using coverage                                    | ✓             |
 | 4.v.a   | Code style enforcement (linters)                  | ✓             |
 | 4.v.b   | Use of static analysis tools                      | ✓             |
 | 5       | **Dependencies**                                  | ---           |
