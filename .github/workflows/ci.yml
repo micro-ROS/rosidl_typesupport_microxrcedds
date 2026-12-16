@@ -4,8 +4,30 @@ on:
     pull_request:
       branches:
         - 'jazzy'
-    schedule:
-      - cron: '33 6 * * *'
+    workflow_call:
+      inputs:
+        ci_target_ref:
+          required: true
+          type: string
+        microcdr_branch:
+          required: false
+          type: string
+        xrce_client_branch:
+          required: false
+          type: string
+    workflow_dispatch:
+      inputs:
+        microcdr_branch:
+          required: false
+          type: string
+        xrce_client_branch:
+          required: false
+          type: string
+
+# Inputs are empty on pull_request, so the per-branch defaults live here
+env:
+  MICROCDR_BRANCH: ${{ inputs.microcdr_branch || 'ros2' }}
+  XRCE_CLIENT_BRANCH: ${{ inputs.xrce_client_branch || 'ros2' }}
 
 jobs:
 
@@ -19,36 +41,41 @@ jobs:
         image: ubuntu:24.04
 
       steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.ci_target_ref }}
           path: src/rosidl_typesupport_microxrcedds
-      - uses: ros-tooling/setup-ros@0.7.13
+
+      - uses: ros-tooling/setup-ros@0.7.19
+        id: setup_ros
+        continue-on-error: true
+        with:
+          use-ros2-testing: false
+          required-ros-distributions: ${{ matrix.ros_distribution }}
+
+      # Retry setup-ros once: its apt install sometimes hits Ubuntu mirrors mid-sync (404s)
+      - if: steps.setup_ros.outcome == 'failure'
+        run: sleep 120
+
+      - if: steps.setup_ros.outcome == 'failure'
+        uses: ros-tooling/setup-ros@0.7.19
         with:
           use-ros2-testing: false
           required-ros-distributions: ${{ matrix.ros_distribution }}
 
       - name: Download dependencies
         run: |
-          git clone -b ros2 https://github.com/eProsima/Micro-CDR src/Micro-CDR
-          git clone -b ros2 https://github.com/eProsima/Micro-XRCE-DDS-Client src/Micro-XRCE-DDS-Client
+          git clone -b "$MICROCDR_BRANCH" https://github.com/eProsima/Micro-CDR src/Micro-CDR
+          git clone -b "$XRCE_CLIENT_BRANCH" https://github.com/eProsima/Micro-XRCE-DDS-Client src/Micro-XRCE-DDS-Client
           git clone -b jazzy https://github.com/micro-ROS/rmw-microxrcedds src/rmw-microxrcedds
-          # Install coverage tools
-          apt update && apt install -y python3-pip curl gcovr
           # Install RMW Fast DDS
           apt update && apt install -y ros-${{ matrix.ros_distribution }}-rmw-fastrtps-cpp
 
       - name: Build
-        run: . /opt/ros/${{ matrix.ros_distribution }}/setup.sh && colcon build --symlink-install --cmake-args -DBUILD_SHARED_LIBS=ON -DCMAKE_CXX_FLAGS="-ftest-coverage --coverage -fno-inline -fno-inline-small-functions -fno-default-inline" -DCMAKE_CXX_OUTPUT_EXTENSION_REPLACE=ON -DCMAKE_C_FLAGS="-ftest-coverage --coverage -fno-inline -fno-inline-small-functions -fno-default-inline" -DCMAKE_C_OUTPUT_EXTENSION_REPLACE=ON
+        run: . /opt/ros/${{ matrix.ros_distribution }}/setup.sh && colcon build --symlink-install --cmake-args -DBUILD_SHARED_LIBS=ON
 
       - name: Test
         run: |
           . /opt/ros/${{ matrix.ros_distribution }}/setup.sh && . install/local_setup.sh
           colcon test --packages-select=rosidl_typesupport_microxrcedds_cpp_tests --event-handlers console_direct+ --return-code-on-test-failure --ctest-args -E "(cpplint)|(lint_cmake)|(uncrustify)"
           colcon test --packages-select=rosidl_typesupport_microxrcedds_c_tests --event-handlers console_direct+ --return-code-on-test-failure --ctest-args -E "(cpplint)|(lint_cmake)|(uncrustify)|(xmllint)"
-
-      - name: Coverage
-        run: |
-          cd src/rosidl_typesupport_microxrcedds/rosidl_typesupport_microxrcedds_c
-          gcovr -x -r . -o coverage.xml ../../../build --exclude-unreachable-branches
-          curl -s https://codecov.io/bash -o codecov.bash && chmod +x codecov.bash
-          ./codecov.bash -t ${{ secrets.CODECOV_TOKEN }}
