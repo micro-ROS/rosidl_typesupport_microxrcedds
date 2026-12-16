@@ -22,7 +22,7 @@ Code or shell commands ready to be copy-pasted are welcome.
 A clear and concise description of what you expected to happen.
 
 **System information (please complete the following information):**
- - OS: [e.g. WIndows 10, Ubuntu 16.04, ...]
+ - OS: [e.g. Windows 11, Ubuntu 24.04, ...]
  - ROS 2 [e.g. Dashing, Crystal, ...]
  - Version [e.g. commit hash, tag, ...]
 
